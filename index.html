@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="МЕТКА — бесплатный инструмент настройки геометрии печатного листа. Форматы, вылеты, безопасная зона, колонки и экспорт SVG.">
+<title>МЕТКА — геометрия печатного листа</title>
+<style>
+:root { color-scheme:light; --bg:#f0f0f0; --ink:#171717; --muted:#575752; --line:#c8c8c1; --red:#e5392b; --blue:#468db8; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#fff; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:16px; -webkit-font-smoothing:antialiased; }
+button,input,textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+button:disabled { cursor:not-allowed; }
+:focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
+[hidden] { display:none !important; }
+h1,h2,p { margin:0; }
+.header { min-height:76px; padding:16px 30px; border-bottom:2px solid var(--ink); display:flex; align-items:center; gap:32px; }
+.brand { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.brand svg { width:38px; height:38px; }
+.brand-name { font-size:42px; font-weight:850; letter-spacing:-2.4px; line-height:1; }
+.header-description { font-size:14px; line-height:1.4; }
+.workspace { display:grid; grid-template-columns:340px minmax(0,1fr); grid-template-rows:min-content 1fr; max-width:1800px; margin:auto; }
+.settings { grid-column:1; grid-row:1; padding:27px 24px 24px; border-right:1px solid var(--ink); min-width:0; }
+h1,h2 { font-size:27px; line-height:1.05; letter-spacing:-1.1px; font-weight:750; }
+h1 { max-width:230px; }
+fieldset { padding:0; margin:28px 0 0; border:0; min-width:0; }
+legend,.field-label { padding:0; font-size:14px; line-height:1.4; font-weight:650; }
+legend { margin-bottom:10px; }
+.field-label { display:block; margin-bottom:8px; }
+.format-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--ink); }
+.format-option { position:relative; min-width:0; }
+.format-option+.format-option { border-left:1px solid var(--ink); }
+.format-option input { position:absolute; opacity:0; width:100%; height:100%; inset:0; margin:0; cursor:pointer; }
+.format-option span { min-height:46px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:650; }
+.format-option input:checked+span { color:#fff; background:var(--ink); }
+.format-option input:hover:not(:checked)+span { background:var(--bg); }
+.format-option input:focus-visible { outline:0; }
+.format-option input:focus-visible+span { outline:3px solid var(--blue); outline-offset:3px; position:relative; z-index:1; }
+input[type="number"],textarea { width:100%; min-width:0; border:1px solid #777870; background:#fff; border-radius:0; }
+input[type="number"] { height:50px; padding:7px 40px 8px 11px; font-size:25px; font-weight:550; letter-spacing:-.7px; font-variant-numeric:tabular-nums; appearance:textfield; -moz-appearance:textfield; }
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button { appearance:none; margin:0; }
+input[type="number"]:hover,textarea:hover { border-color:var(--ink); }
+input[aria-invalid="true"] { border:2px solid var(--red); }
+textarea { min-height:88px; padding:10px 11px; resize:vertical; line-height:1.35; font-size:17px; letter-spacing:-.3px; }
+.unit-field { position:relative; }
+.unit { position:absolute; right:11px; top:19px; font-size:12px; line-height:1; color:var(--muted); pointer-events:none; }
+.custom-size { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:17px; }
+.setting-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px; }
+.columns-field,.title-field { margin-top:22px; }
+.hint { color:var(--muted); font-size:13px; line-height:1.4; margin-top:7px; }
+.error { font-size:13px; line-height:1.45; color:#a4261c; margin-top:7px; }
+.actions { grid-column:1; grid-row:2; padding:0 24px 26px; border-right:1px solid var(--ink); display:flex; flex-direction:column; gap:10px; }
+.download { width:100%; min-height:54px; padding:12px; border:2px solid var(--ink); border-radius:0; background:var(--ink); color:#fff; font-weight:650; font-size:17px; display:flex; justify-content:center; align-items:center; gap:10px; }
+.download svg { width:19px; height:19px; }
+.download:hover:not(:disabled) { background:#393935; border-color:#393935; }
+.download:disabled { background:#d5d5cf; border-color:#d5d5cf; color:#5c5c55; }
+.reset { min-height:44px; padding:10px; background:transparent; color:var(--muted); font-size:14px; border:1px solid transparent; border-radius:0; text-decoration:underline; text-underline-offset:4px; }
+.reset:hover { color:var(--ink); background:var(--bg); }
+.export-status { font-size:13px; line-height:1.45; color:var(--muted); }
+.export-status:empty { display:none; }
+.preview { grid-column:2; grid-row:1 / 3; min-width:0; padding:27px 30px 22px; background:var(--bg); }
+.preview-heading { margin-bottom:15px; }
+.dimensions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--ink); border-bottom:1px solid var(--line); padding:14px 0 16px; gap:20px; }
+.dimension { min-width:0; }
+.dimension-label { font-size:13px; line-height:1.4; color:var(--muted); display:flex; align-items:center; gap:7px; margin-bottom:7px; }
+.dimension-value { font-size:clamp(23px,2.4vw,36px); font-weight:550; line-height:1; letter-spacing:-1.5px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.dimension-value small { font-size:12px; font-weight:400; letter-spacing:0; color:var(--muted); white-space:nowrap; }
+.line-key { display:inline-block; width:19px; border-top:2px solid var(--ink); flex-shrink:0; }
+.line-key.bleed { border-top:2px dashed var(--red); }
+.line-key.safe { border-top:2px dashed var(--blue); }
+.line-key.columns { height:12px; border:0; background:repeating-linear-gradient(90deg,#468db83d 0 5px,transparent 5px 8px); }
+.stage { position:relative; display:flex; align-items:center; justify-content:center; padding:22px 50px 23px 24px; }
+.sheet-wrap { display:flex; flex-direction:column; align-items:center; position:relative; max-width:100%; }
+.width-guide { width:100%; height:23px; text-align:center; font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); position:relative; }
+.width-guide::before { content:""; position:absolute; inset:6px 0 auto; border-top:1px solid #96968d; }
+.width-guide::after { content:""; position:absolute; inset:2px 0 auto; height:9px; border-left:1px solid #96968d; border-right:1px solid #96968d; }
+.width-guide span { position:relative; background:var(--bg); padding:0 8px; z-index:1; }
+.height-guide { position:absolute; left:calc(100% + 17px); top:23px; bottom:0; width:18px; border-left:1px solid #96968d; display:flex; align-items:center; }
+.height-guide::before,.height-guide::after { content:""; position:absolute; left:-5px; width:9px; border-top:1px solid #96968d; }
+.height-guide::before { top:0; } .height-guide::after { bottom:0; }
+.height-guide span { writing-mode:vertical-rl; font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); background:var(--bg); padding:8px 0; margin-left:-7px; }
+.sheet { display:block; width:auto; height:auto; max-width:100%; background:#fff; overflow:visible; }
+.stage.invalid .sheet-wrap { opacity:.2; }
+.invalid-message { position:absolute; inset:35% 12px auto; text-align:center; padding:20px; background:var(--bg); font-size:16px; line-height:1.5; }
+.legend { border-top:1px solid var(--line); padding-top:17px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }
+.legend-item { min-width:0; }
+.legend-item .line-key { display:block; width:27px; margin-bottom:9px; }
+.legend-item .line-key.columns { margin-top:-5px; margin-bottom:4px; }
+.legend-item strong { display:block; font-size:14px; line-height:1.3; font-weight:650; }
+.legend-item p { color:var(--muted); font-size:13px; line-height:1.4; margin-top:5px; }
+.workspace-note { color:var(--muted); font-size:12px; line-height:1.5; margin-top:18px; }
+@media (min-width:901px) { .setting-row .field-label { white-space:nowrap; } }
+@media (min-width:1500px) { .workspace { grid-template-columns:340px minmax(0,1fr); } .settings { padding:32px 28px 26px; } .actions { padding:0 28px 28px; } .preview { padding:30px 40px 24px; } }
+@media (max-width:1100px) and (min-width:901px) { .workspace { grid-template-columns:340px minmax(0,1fr); } .settings { padding:25px 20px 24px; } .actions { padding:0 20px 24px; } .preview { padding:25px 22px 22px; } .dimension-value { font-size:24px; letter-spacing:-1px; } .dimensions { gap:14px; } .legend { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; } .legend-item { display:flex; gap:10px; align-items:flex-start; } .legend-item .line-key { width:23px; margin-top:7px; } .legend-item .line-key.columns { margin-top:3px; } }
+@media (max-width:900px) { .header { padding:15px 24px; min-height:74px; gap:28px; } .workspace { display:flex; flex-direction:column; } .settings { border:0; padding:24px; display:grid; grid-template-columns:1fr 1fr; gap:21px 24px; align-items:start; } .panel-heading { grid-column:1/-1; } h1 { font-size:27px; max-width:none; } fieldset,.setting-row,.columns-field,.title-field { margin:0; } .title-field { grid-column:2; grid-row:3; } .columns-field { grid-column:1; grid-row:3; } .preview { padding:23px 24px 20px; border-top:1px solid var(--ink); } .dimensions { padding:13px 0 15px; } .dimension-value { font-size:28px; } .stage { padding:20px 46px 22px 20px; } .legend { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; } .actions { order:3; border:0; border-top:1px solid var(--ink); padding:20px 24px; display:grid; grid-template-columns:1fr 1fr; gap:10px 20px; align-items:center; } .export-status { grid-column:1/-1; } }
+@media (max-width:540px) { .header { padding:15px 18px; gap:9px; align-items:flex-start; flex-direction:column; min-height:0; } .brand-name { font-size:38px; letter-spacing:-2px; } .brand svg { width:34px; height:34px; } .header-description { font-size:13px; } .settings { display:grid; grid-template-columns:1fr 1fr; gap:19px 12px; padding:22px 18px; } h1 { font-size:27px; } fieldset { grid-column:1/-1; } .setting-row { grid-column:1/-1; gap:12px; } .columns-field,.title-field { grid-column:1/-1; grid-row:auto; } .field-label,legend { font-size:14px; } textarea { height:72px; min-height:72px; font-size:16px; padding:9px; } input[type="number"] { height:48px; font-size:24px; } .format-option span { min-height:44px; } .unit { top:18px; } .hint { font-size:12px; line-height:1.35; } .preview { padding:20px 18px 18px; } .preview-heading { margin-bottom:12px; } .dimensions { grid-template-columns:1fr; gap:10px; padding:12px 0 13px; } .dimension { display:flex; justify-content:space-between; align-items:center; gap:10px; } .dimension-label { margin:0; font-size:13px; flex-shrink:0; } .dimension-value { font-size:22px; letter-spacing:-1px; text-align:right; } .stage { padding:18px 32px 20px 9px; } .height-guide { left:calc(100% + 13px); } .legend { grid-template-columns:1fr 1fr; gap:18px 20px; padding-top:17px; } .legend-item p { font-size:13px; } .workspace-note { margin-top:17px; } .actions { display:flex; flex-direction:column; align-items:stretch; padding:18px; gap:6px; } .download { min-height:52px; } .reset { min-height:44px; } }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="brand" aria-label="МЕТКА">
+    <svg viewBox="0 0 38 38" aria-hidden="true" fill="none"><path d="M1 11h10V1M27 1v10h10M37 27H27v10M11 37V27H1" stroke="#e5392b" stroke-width="2.5"/><path d="M15 15h8v8h-8z" fill="currentColor"/></svg>
+    <span class="brand-name">МЕТКА</span>
+  </div>
+  <p class="header-description">Геометрия печатного листа</p>
+</header>
+<main class="workspace">
+  <form class="settings" id="settings" novalidate aria-labelledby="settings-title">
+    <div class="panel-heading"><h1 id="settings-title">Параметры листа</h1></div>
+    <fieldset>
+      <legend>Формат</legend>
+      <div class="format-options">
+        <label class="format-option"><input type="radio" name="format" value="A3" checked><span>A3</span></label>
+        <label class="format-option"><input type="radio" name="format" value="A4"><span>A4</span></label>
+        <label class="format-option"><input type="radio" name="format" value="A5"><span>A5</span></label>
+        <label class="format-option"><input type="radio" name="format" value="custom" aria-label="Свой формат"><span>Свой</span></label>
+      </div>
+      <div class="custom-size" id="custom-size" hidden>
+        <div><label class="field-label" for="width">Ширина</label><div class="unit-field"><input id="width" type="number" min="0.1" max="10000" step="any" value="297" inputmode="decimal" aria-describedby="width-error"><span class="unit">мм</span></div><p class="error" id="width-error" hidden></p></div>
+        <div><label class="field-label" for="height">Высота</label><div class="unit-field"><input id="height" type="number" min="0.1" max="10000" step="any" value="420" inputmode="decimal" aria-describedby="height-error"><span class="unit">мм</span></div><p class="error" id="height-error" hidden></p></div>
+      </div>
+    </fieldset>
+    <div class="setting-row">
+      <div><label class="field-label" for="bleed">Вылет</label><div class="unit-field"><input id="bleed" type="number" min="0" max="1000" step="any" value="3" inputmode="decimal" aria-describedby="bleed-error"><span class="unit">мм</span></div><p class="error" id="bleed-error" hidden></p></div>
+      <div><label class="field-label" for="safe">Безопасное поле</label><div class="unit-field"><input id="safe" type="number" min="0" step="any" value="12" inputmode="decimal" aria-describedby="safe-error"><span class="unit">мм</span></div><p class="error" id="safe-error" hidden></p></div>
+    </div>
+    <div class="columns-field"><label class="field-label" for="columns">Колонки</label><div class="unit-field"><input id="columns" type="number" min="1" max="24" step="1" value="3" inputmode="numeric" aria-describedby="columns-error"></div><p class="error" id="columns-error" hidden></p></div>
+    <div class="title-field"><label class="field-label" for="headline">Пробный заголовок</label><textarea id="headline" rows="2" aria-describedby="headline-hint">Выставка
+графического дизайна</textarea><p class="hint" id="headline-hint">Текст подстраивается под поле.</p></div>
+  </form>
+  <section class="preview" aria-labelledby="preview-title">
+    <div class="preview-heading"><h2 id="preview-title">Предпросмотр</h2></div>
+    <div class="dimensions" aria-live="polite" aria-atomic="true">
+      <div class="dimension"><p class="dimension-label"><i class="line-key" aria-hidden="true"></i>Готовый лист</p><p class="dimension-value" id="trim-size"></p></div>
+      <div class="dimension"><p class="dimension-label"><i class="line-key bleed" aria-hidden="true"></i>С вылетами</p><p class="dimension-value" id="bleed-size"></p></div>
+      <div class="dimension"><p class="dimension-label"><i class="line-key safe" aria-hidden="true"></i>Безопасная зона</p><p class="dimension-value" id="safe-size"></p></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="sheet-wrap" id="sheet-wrap"><div class="width-guide" aria-hidden="true"><span id="width-guide"></span></div><svg class="sheet" id="sheet" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sheet-title sheet-description"></svg><div class="height-guide" aria-hidden="true"><span id="height-guide"></span></div></div>
+      <p class="invalid-message" id="invalid-message" hidden>Исправьте параметры листа.<br>Предпросмотр и экспорт будут доступны автоматически.</p>
+    </div>
+    <div class="legend" aria-label="Обозначения на схеме">
+      <div class="legend-item"><i class="line-key bleed" aria-hidden="true"></i><div><strong>Вылет</strong><p>Фон продолжайте до линии.</p></div></div>
+      <div class="legend-item"><i class="line-key" aria-hidden="true"></i><div><strong>Линия обрезки</strong><p>Край готового изделия.</p></div></div>
+      <div class="legend-item"><i class="line-key safe" aria-hidden="true"></i><div><strong>Безопасная зона</strong><p>Текст и важные детали — внутри.</p></div></div>
+      <div class="legend-item"><i class="line-key columns" aria-hidden="true"></i><div><strong>Колоночная сетка</strong><p>Для выравнивания элементов.</p></div></div>
+    </div>
+    <p class="workspace-note">SVG-заготовка для печатного макета.</p>
+  </section>
+  <div class="actions">
+    <button class="download" id="download" type="button"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4" stroke="currentColor" stroke-width="1.5"/></svg>Скачать SVG</button>
+    <button class="reset" id="reset" type="button">Сбросить настройки</button>
+    <p class="export-status" id="export-status" role="status"></p>
+  </div>
+</main>
+<script>
+'use strict';
+const formats = { A3: [297,420], A4: [210,297], A5: [148,210] };
+const initialHeadline = 'Выставка\nграфического дизайна';
+const form = document.getElementById('settings');
+const fields = { format:form.elements.format, ...Object.fromEntries(['width','height','bleed','safe','columns','headline'].map(id => [id,document.getElementById(id)])) };
+const sheet = document.getElementById('sheet');
+const stage = document.getElementById('stage');
+const downloadButton = document.getElementById('download');
+const status = document.getElementById('export-status');
+const svgNS = 'http://www.w3.org/2000/svg';
+let currentGeometry = null;
+
+function formatNumber(value) {
+  return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:4}).format(value);
+}
+function showError(name, message) {
+  fields[name].setAttribute('aria-invalid',message ? 'true' : 'false');
+  const error = document.getElementById(name+'-error');
+  error.textContent = message;
+  error.hidden = !message;
+}
+function readNumber(name) {
+  return fields[name].value.trim() === '' ? NaN : Number(fields[name].value);
+}
+function readGeometry() {
+  const [width,height] = formats[fields.format.value] || [readNumber('width'),readNumber('height')];
+  const bleed = readNumber('bleed');
+  const safe = readNumber('safe');
+  const columns = readNumber('columns');
+  const errors = {};
+  // Ограничения сверху защищают от случайно введённых огромных значений.
+  for (const [name,value] of [['width',width],['height',height]]) {
+    if (!Number.isFinite(value) || value < 0.1 || value > 10000) errors[name] = 'Введите размер от 0,1 до 10 000 мм.';
+  }
+  if (!Number.isFinite(bleed) || bleed < 0 || bleed > 1000) errors.bleed = 'Введите вылет от 0 до 1 000 мм.';
+  if (!Number.isFinite(safe) || safe < 0) errors.safe = 'Введите поле от 0 мм.';
+  else if (!errors.width && !errors.height && safe*2 >= Math.min(width,height)) errors.safe = 'Поле должно быть меньше '+formatNumber(Math.min(width,height)/2)+' мм, чтобы внутри осталось место.';
+  if (!Number.isInteger(columns) || columns < 1 || columns > 24) errors.columns = 'Введите целое число от 1 до 24.';
+  for (const name of ['width','height','bleed','safe','columns']) showError(name,errors[name] || '');
+  if (Object.keys(errors).length) return null;
+  return { width,height,bleed,safe,columns,outerWidth:width+bleed*2,outerHeight:height+bleed*2,safeWidth:width-safe*2,safeHeight:height-safe*2 };
+}
+function addSvgElement(tag, attributes, parent=sheet, text) {
+  const node = document.createElementNS(svgNS,tag);
+  for (const [key,value] of Object.entries(attributes)) node.setAttribute(key,String(value));
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+function drawSheet(g) {
+  const {width,height,bleed,safe,columns,outerWidth,outerHeight,safeWidth,safeHeight} = g;
+  const x = bleed+safe, y = bleed+safe;
+  const line = Math.min(width,height)/600;
+  sheet.replaceChildren();
+  sheet.setAttribute('viewBox',`0 0 ${outerWidth} ${outerHeight}`);
+  sheet.setAttribute('width',outerWidth+'mm');
+  sheet.setAttribute('height',outerHeight+'mm');
+  addSvgElement('title',{id:'sheet-title'},sheet,'Схема печатного листа '+(fields.format.value === 'custom' ? 'собственного формата' : fields.format.value));
+  addSvgElement('desc',{id:'sheet-description'},sheet,`Готовый лист ${formatNumber(width)} на ${formatNumber(height)} мм. Вылет ${formatNumber(bleed)} мм. Безопасное поле ${formatNumber(safe)} мм. Колонок: ${columns}.`);
+  addSvgElement('rect',{id:'paper',x:0,y:0,width:outerWidth,height:outerHeight,fill:'#fff'});
+  const grid = addSvgElement('g',{id:'column-guides','aria-label':'Колоночная сетка'});
+  // Межколонник уменьшается вместе с безопасной зоной.
+  const gap = Math.min(5,safeWidth/(columns*8));
+  const columnWidth = (safeWidth-gap*(columns-1))/columns;
+  for (let i=0;i<columns;i++) addSvgElement('rect',{x:x+i*(columnWidth+gap),y,width:columnWidth,height:safeHeight,fill:'#468db8','fill-opacity':'.09',stroke:'#468db8','stroke-opacity':'.3','stroke-width':line*.6},grid);
+  const composition = addSvgElement('g',{id:'sample-composition',fill:'#171717','font-family':'system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'});
+  const titleGroup = addSvgElement('g',{id:'sample-headline','font-weight':800,'letter-spacing':'-0.045em'},composition);
+  const lines = fields.headline.value.replace(/\r/g,'').split('\n');
+  const availableWidth = safeWidth*.90;
+  const longestLine = Math.max(1,...lines.map(text => Array.from(text).length));
+  // Число символов даёт начальную оценку, реальные метрики уточняют размер.
+  let fontSize = Math.min(safeWidth*.15,safeHeight*.22/Math.max(1,lines.length/2),availableWidth/(longestLine*.5));
+  const titleNodes = lines.map(text => addSvgElement('text',{'font-size':fontSize,x:0,y:0},titleGroup,text));
+  // Измеряем отрисованные буквы, включая широкие символы и реальные метрики шрифта.
+  for (const node of titleNodes) {
+    const actualWidth = Math.max(node.getComputedTextLength(),node.getBBox().width);
+    if (actualWidth > availableWidth) fontSize *= availableWidth/actualWidth;
+    for (const other of titleNodes) other.setAttribute('font-size',fontSize);
+  }
+  const lineHeight = fontSize*1.05;
+  const firstBaseline = y+safeHeight*.3;
+  titleNodes.forEach((node,index) => { node.setAttribute('x',x+safeWidth*.05); node.setAttribute('y',firstBaseline+index*lineHeight); });
+  // Финальный bbox учитывает высоту многострочного заголовка и выступы глифов.
+  const box = titleGroup.getBBox();
+  if (box.width > 0 && box.height > 0) {
+    const scale = Math.min(1,availableWidth/box.width,(safeHeight*.72)/box.height);
+    const left = x+safeWidth*.05;
+    const top = y+safeHeight*.16;
+    titleGroup.setAttribute('transform',`translate(${left} ${top}) scale(${scale}) translate(${-box.x} ${-box.y})`);
+  }
+  // Контуры находятся поверх композиции и сетки, чтобы оставаться различимыми.
+  addSvgElement('rect',{id:'trim-line',x:bleed,y:bleed,width,height,fill:'none',stroke:'#171717','stroke-width':line*1.5});
+  addSvgElement('rect',{id:'safe-line',x,y,width:safeWidth,height:safeHeight,fill:'none',stroke:'#468db8','stroke-width':line*2,'stroke-dasharray':`${line*7} ${line*5}`});
+  // Линия по внешнему контуру; её координаты совпадают с физическим размером SVG.
+  addSvgElement('rect',{id:'bleed-line',x:0,y:0,width:outerWidth,height:outerHeight,fill:'none',stroke:'#e5392b','stroke-width':line*2,'stroke-dasharray':`${line*7} ${line*5}`});
+  resizePreview();
+}
+function resizePreview() {
+  if (!currentGeometry) return;
+  const g = currentGeometry;
+  const padding = window.innerWidth <= 540 ? 41 : 74;
+  const maxWidth = Math.max(50,stage.clientWidth-padding);
+  const maxHeight = window.innerWidth > 900 ? 550 : window.innerWidth > 540 ? 470 : 370;
+  const scale = Math.min(maxWidth/g.outerWidth,maxHeight/g.outerHeight);
+  sheet.style.width = g.outerWidth*scale+'px';
+  sheet.style.height = g.outerHeight*scale+'px';
+  document.getElementById('sheet-wrap').style.width = g.outerWidth*scale+'px';
+}
+function update() {
+  const custom = fields.format.value === 'custom';
+  document.getElementById('custom-size').hidden = !custom;
+  fields.width.disabled = fields.height.disabled = !custom;
+  currentGeometry = readGeometry();
+  downloadButton.disabled = !currentGeometry;
+  stage.classList.toggle('invalid',!currentGeometry);
+  document.getElementById('invalid-message').hidden = !!currentGeometry;
+  sheet.setAttribute('aria-hidden',currentGeometry ? 'false' : 'true');
+  const sizes = currentGeometry ? [[currentGeometry.width,currentGeometry.height],[currentGeometry.outerWidth,currentGeometry.outerHeight],[currentGeometry.safeWidth,currentGeometry.safeHeight]] : [null,null,null];
+  ['trim-size','bleed-size','safe-size'].forEach((id,index) => {
+    const output = document.getElementById(id);
+    output.textContent = sizes[index] ? sizes[index].map(formatNumber).join(' × ')+' ' : '— ';
+    const unit = document.createElement('small'); unit.textContent = 'мм'; output.appendChild(unit);
+  });
+  status.textContent = currentGeometry ? '' : 'Скачивание недоступно. Исправьте отмеченные поля.';
+  if (!currentGeometry) return;
+  document.getElementById('width-guide').textContent = formatNumber(currentGeometry.outerWidth)+' мм';
+  document.getElementById('height-guide').textContent = formatNumber(currentGeometry.outerHeight)+' мм';
+  drawSheet(currentGeometry);
+}
+function downloadSvg() {
+  if (!currentGeometry) return;
+  const exported = sheet.cloneNode(true);
+  exported.removeAttribute('class');
+  exported.removeAttribute('style');
+  exported.removeAttribute('aria-hidden');
+  // Самостоятельный SVG без экранных размеров, кнопок и легенды.
+  const source = '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(exported);
+  const blob = new Blob([source],{type:'image/svg+xml;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `metka-${fields.format.value === 'custom' ? currentGeometry.width+'x'+currentGeometry.height : fields.format.value}.svg`;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+  status.textContent = 'SVG скачан. Откройте его в браузере или графическом редакторе.';
+}
+form.addEventListener('submit',event => event.preventDefault());
+form.addEventListener('input',update);
+form.addEventListener('change',update);
+downloadButton.addEventListener('click',downloadSvg);
+document.getElementById('reset').addEventListener('click',() => {
+  form.reset(); fields.headline.value = initialHeadline; update(); status.textContent = 'Исходные настройки восстановлены.';
+});
+window.addEventListener('resize',resizePreview);
+update();
+if (document.fonts) document.fonts.ready.then(update);
+</script>
+</body>
+</html>
